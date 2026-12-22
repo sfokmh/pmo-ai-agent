@@ -1,5 +1,0 @@
-streamlit
-pandas
-pydantic
-rank_bm25
-scikit-learn
