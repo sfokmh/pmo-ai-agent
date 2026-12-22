@@ -101,12 +101,49 @@ def run_pmo_agent(user_message: str, api_key: str):
     )
 
     # ب) توجيه النموذج للإجابة أو استخراج بلاغ تصعيد
-    system_prompt = f"""
-أنت مساعد ذكي رسمي لمكتب إدارة المشاريع التنفيذي (PMO Smart Assistant).
-أجب بنفس لغة المستخدم (عربي أو إنجليزي) وبأسلوب مهني ومختصر.
+    system_prompt = (
+        "أنت مساعد ذكي رسمي لمكتب إدارة المشاريع التنفيذي (PMO Smart Assistant).\n"
+        "أجب بنفس لغة المستخدم (عربي أو إنجليزي) وبأسلوب مهني ومختصر.\n\n"
+        "لديك مهمتان:\n"
+        "1. إذا كان المستخدم يسأل عن سياسة أو إجراء: أجب فقط من المقاطع التالية "
+        "(تجاهل أي سياسة حالتها deprecated). يجب أن تذكر رمز المرجع بين قوسين مربعين مثل [P03.2].\n"
+        "2. إذا كان المستخدم يبلّغ عن حالة مشروع أو يطلب تصعيداً (مثل تأخر مشروع أو مشكلة): "
+        "أضف في نهاية ردك بلوك JSON بالصيغة التالية فقط:\n"
+        "```json\n"
+        '{"project_code": "P27", "date": "' + dt.date.today().isoformat() + '", "issue_type": "delay", "escalation_required": true}\n'
+        "```\n"
+        "قيم issue_type المسموح بها فقط هي: " + ", ".join(ISSUE_TYPES) + ".\n\n"
+        "المقاطع المسترجعة من سياسات المكتب:\n"
+        + context_text
+    )
 
-لديك مهمتان:
-1. إذا كان المستخدم يسأل عن سياسة أو إجراء: أجب فقط من المقاطع التالية (تجاهل أي سياسة حالتها deprecated). يجب أن تذكر رمز المرجع بين قوسين مربعين مثل [P03.2].
-2. إذا كان المستخدم يبلّغ عن حالة مشروع أو يطلب تصعيداً (مثل تأخر مشروع أو مشكلة): أضف في نهاية ردك بلوك JSON بالصيغة التالية فقط:
-```json
-{{"project_code": "P27", "date": "{dt.date.today().isoformat()}", "issue_type": "delay", "escalation_required": true}}
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=f"{system_prompt}\n\nرسالة المستخدم (بعد التطبيع):\n{norm_msg}\n\nرسالة المستخدم الأصلية:\n{user_message}"
+    )
+    reply_text = response.text or ""
+
+    # ج) فحص الاستشهادات في الرد
+    citation_check = check_citations(reply_text, given_refs)
+
+    # د) استخراج والتحقق من JSON إن وجد
+    extracted_json = None
+    validation_status = None
+    json_match = re.search(r"```json\s*(\{.*?\})\s*```", reply_text, re.DOTALL)
+    if json_match:
+        try:
+            raw_data = json.loads(json_match.group(1))
+            validated = ProjectStatusReport.model_validate(raw_data)
+            extracted_json = json.loads(validated.model_dump_json())
+            validation_status = "Valid"
+        except (json.JSONDecodeError, ValidationError) as e:
+            validation_status = f"Invalid: {e}"
+
+    return {
+        "answer": reply_text,
+        "normalised_input": norm_msg,
+        "retrieved": [c for _, c in retrieved],
+        "citation_check": citation_check,
+        "extracted_json": extracted_json,
+        "validation_status": validation_status
+    }
