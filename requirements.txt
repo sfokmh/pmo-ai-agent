@@ -1,0 +1,5 @@
+streamlit
+google-genai
+pydantic
+rank_bm25
+scikit-learn

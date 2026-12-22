@@ -1,0 +1,32 @@
+[
+  {
+    "ref": "P03.1",
+    "status": "active",
+    "heading": "أهلية التصعيد (Escalation Eligibility)",
+    "text": "PMO Escalation Policy. Eligibility: Escalation is available for delayed projects exceeding 10% variance, budget overrun, or critical scope creep. التصعيد متاح للمشاريع المتأخرة أو التي تعاني من تجاوز في الميزانية أو زحف في النطاق."
+  },
+  {
+    "ref": "P03.2",
+    "status": "active",
+    "heading": "مدة رفع تقارير الحالة (Reporting Period)",
+    "text": "PMO Escalation Policy. Reporting Period: Status reports must be submitted within 14 days. يجب رفع تقارير حالة المشروع كل 14 يوماً كحد أقصى."
+  },
+  {
+    "ref": "P03.3",
+    "status": "active",
+    "heading": "طريقة وآلية التصعيد (Escalation Method)",
+    "text": "PMO Escalation Policy. Escalation Method: Escalations are submitted to the executive PMO committee with the project code and issue type. تُرفع التصعيدات إلى لجنة مكتب إدارة المشاريع التنفيذي مع إرفاق رمز المشروع ونوع المشكلة."
+  },
+  {
+    "ref": "P04.1",
+    "status": "active",
+    "heading": "بوابات العبور (Stage-Gates)",
+    "text": "PMO Governance. Stage-Gates: Software development projects follow 6 gated stages from initiation, design, development, testing and security review, to launch and closure. تمر مشاريع تطوير التطبيقات بـ 6 مراحل وبوابات عبور من التأسيس حتى الإغلاق."
+  },
+  {
+    "ref": "P31.2",
+    "status": "deprecated",
+    "heading": "سياسة قديمة ملغاة",
+    "text": "Old Policy: Status reports must be submitted within 7 days. سياسة قديمة ملغاة تنص على رفع التقارير خلال 7 أيام."
+  }
+]
