@@ -118,7 +118,7 @@ def run_pmo_agent(user_message: str, api_key: str):
     )
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-2.0-flash",
         contents=f"{system_prompt}\n\nرسالة المستخدم (بعد التطبيع):\n{norm_msg}\n\nرسالة المستخدم الأصلية:\n{user_message}"
     )
     reply_text = response.text or ""
