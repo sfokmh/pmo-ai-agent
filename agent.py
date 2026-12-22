@@ -8,6 +8,7 @@ from rank_bm25 import BM25Okapi
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from google import genai
+from google.genai import types
 
 # 1. التطبيع العربي (Arabic Normalisation)
 def normalise(text: str) -> str:
@@ -51,7 +52,7 @@ def rrf(list_a, list_b, top: int = 3, c: int = 60):
     ranked = sorted(scores.items(), key=lambda x: -x[1])[:top]
     return [(score, chunks_map[ref]) for ref, score in ranked]
 
-def hybrid_search(query: str, k: int = 3):
+def hybrid_search(query: str, k: int = 2):
     return rrf(keyword_search(query, 5), vector_search(query, 5), top=k)
 
 # 3. نموذج التحقق لطلبات التصعيد (Pydantic Validation)
@@ -93,8 +94,8 @@ def run_pmo_agent(user_message: str, api_key: str):
     client = genai.Client(api_key=api_key)
     norm_msg = normalise(user_message)
 
-    # أ) استرجاع المقاطع بالبحث الهجين
-    retrieved = hybrid_search(norm_msg, k=3)
+    # أ) استرجاع المقاطع بالبحث الهجين (مختصر إلى k=2 لسرعة الاستجابة)
+    retrieved = hybrid_search(norm_msg, k=2)
     given_refs = [c["ref"] for _, c in retrieved]
     context_text = "\n".join(
         [f"[{c['ref']}] (status: {c['status']}): {c['text']}" for _, c in retrieved]
@@ -106,44 +107,4 @@ def run_pmo_agent(user_message: str, api_key: str):
         "أجب بنفس لغة المستخدم (عربي أو إنجليزي) وبأسلوب مهني ومختصر.\n\n"
         "لديك مهمتان:\n"
         "1. إذا كان المستخدم يسأل عن سياسة أو إجراء: أجب فقط من المقاطع التالية "
-        "(تجاهل أي سياسة حالتها deprecated). يجب أن تذكر رمز المرجع بين قوسين مربعين مثل [P03.2].\n"
-        "2. إذا كان المستخدم يبلّغ عن حالة مشروع أو يطلب تصعيداً (مثل تأخر مشروع أو مشكلة): "
-        "أضف في نهاية ردك بلوك JSON بالصيغة التالية فقط:\n"
-        "```json\n"
-        '{"project_code": "P27", "date": "' + dt.date.today().isoformat() + '", "issue_type": "delay", "escalation_required": true}\n'
-        "```\n"
-        "قيم issue_type المسموح بها فقط هي: " + ", ".join(ISSUE_TYPES) + ".\n\n"
-        "المقاطع المسترجعة من سياسات المكتب:\n"
-        + context_text
-    )
-
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=f"{system_prompt}\n\nرسالة المستخدم (بعد التطبيع):\n{norm_msg}\n\nرسالة المستخدم الأصلية:\n{user_message}"
-    )
-    reply_text = response.text or ""
-
-    # ج) فحص الاستشهادات في الرد
-    citation_check = check_citations(reply_text, given_refs)
-
-    # د) استخراج والتحقق من JSON إن وجد
-    extracted_json = None
-    validation_status = None
-    json_match = re.search(r"```json\s*(\{.*?\})\s*```", reply_text, re.DOTALL)
-    if json_match:
-        try:
-            raw_data = json.loads(json_match.group(1))
-            validated = ProjectStatusReport.model_validate(raw_data)
-            extracted_json = json.loads(validated.model_dump_json())
-            validation_status = "Valid"
-        except (json.JSONDecodeError, ValidationError) as e:
-            validation_status = f"Invalid: {e}"
-
-    return {
-        "answer": reply_text,
-        "normalised_input": norm_msg,
-        "retrieved": [c for _, c in retrieved],
-        "citation_check": citation_check,
-        "extracted_json": extracted_json,
-        "validation_status": validation_status
-    }
+        "(تجاهل أي سياسة حالتها deprecated). يجب أن تذكر رمز المرجع بين قوسين مربعين مثل [P03.2
